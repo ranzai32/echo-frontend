@@ -1,69 +1,70 @@
-# EchoFrontend
+# Echo Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.19.
+Angular web client for **Echo** — an open-source anonymous microblogging platform (posts, replies, reactions, search, admin moderation).
+
+**Project docs (problem, SDG, DPG, SWOT, team, license, contributing):**  
+→ [echo-backend README](https://github.com/MBFG9000/echo-backend#echo)
+
+**Diagrams (draw.io):**  
+→ [echo-backend/docs/diagrams](https://github.com/MBFG9000/echo-backend/tree/main/docs/diagrams)
+
+| Part | Repository |
+|---|---|
+| Backend API | [MBFG9000/echo-backend](https://github.com/MBFG9000/echo-backend) |
+| This client | [ranzai32/echo-frontend](https://github.com/ranzai32/echo-frontend) |
+
+## Prerequisites
+
+- Node.js 18+
+- Running Echo API (see backend Quick start)
 
 ## Development server
 
-To start a local development server, run:
-
 ```bash
-ng serve
+git clone https://github.com/ranzai32/echo-frontend
+cd echo-frontend
+npm install
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
+Open the URL printed by the CLI (default port in this project: `5173`). Local API URL is set in `src/environments/environment.ts` (`localhost:8080`). Production build uses `environment.prod.ts`.
 
 ## Building
-
-To build the project run:
 
 ```bash
 npm run build
 ```
 
-Production uses `src/environments/environment.prod.ts` (API/APP URLs for VPS). Local dev keeps `environment.ts` (`localhost:8080`).
+Artifacts go to `dist/`. For the static nginx container use `deploy/nginx.conf` (SPA `try_files` without `$uri/` redirects).
 
-ICQ-style emoticons live in `public/emojis/` (light/dark skins). In posts and replies, pick them with the ☺ button; they are stored as tokens like `:biggrin:` and rendered as GIFs.
+## Features in this client
 
-## Admin moderation UI
+- Anonymous session (register / refresh via API)
+- Latest / trending feed, post detail, nested replies
+- Create posts (text + optional attachment), reactions, share link
+- Search, profile view, admin login and report queue
+- ICQ-style emoticons in `public/emojis/` (tokens like `:biggrin:`)
 
-Open `/admin/login` in the browser. Credentials come from backend env vars `ADMIN_USERNAME` and `ADMIN_PASSWORD` (see echo-backend `.env.example`). After login, `/admin` lists open reports with actions: dismiss, hide post, ban author.
+Admin UI: `/admin/login`. Credentials come from backend `ADMIN_USERNAME` and `ADMIN_PASSWORD`.
 
-Production nginx for the static bundle must use `deploy/nginx.conf` (SPA `try_files` without `$uri/` redirects). Mount it as `/etc/nginx/conf.d/default.conf` in the `echo-frontend-web` container.
+## Contributing
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Follow the contribution and privacy rules in the backend repo:
 
-## Running unit tests
+- [CONTRIBUTING.md](https://github.com/MBFG9000/echo-backend/blob/main/CONTRIBUTING.md)
+- [CODE_OF_CONDUCT.md](https://github.com/MBFG9000/echo-backend/blob/main/CODE_OF_CONDUCT.md)
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+## Team
 
-```bash
-ng test
-```
+| Name | GitHub | Role |
+|---|---|---|
+| Alikhan Makymov | [ranzai32](https://github.com/ranzai32) | Frontend lead / product |
+| Aldiyar Bakhtiyaruly | [aldiyarbakhtiyaruly](https://github.com/aldiyarbakhtiyaruly) | Fullstack |
 
-## Running end-to-end tests
+## License
 
-For end-to-end (e2e) testing, run:
+Same terms as the backend: [MIT License](https://github.com/MBFG9000/echo-backend/blob/main/LICENSE).
 
-```bash
-ng e2e
-```
+## AI usage disclosure
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+[Claude](https://claude.ai/) was used for documentation wording and coding assistance. Product decisions and final text were reviewed by the team. Full disclosure: [echo-backend README — AI usage](https://github.com/MBFG9000/echo-backend#ai-usage-disclosure).
