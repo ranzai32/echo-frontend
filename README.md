@@ -40,7 +40,8 @@ Artifacts go to `dist/`. For the static nginx container use `deploy/nginx.conf` 
 ## Features in this client
 
 - Anonymous session (register / refresh via API)
-- Latest / trending feed, post detail, nested replies
+- Latest and trending post feeds, post detail, and nested replies
+- Activity notifications for likes and replies to your posts, with an unread badge and read controls
 - Create posts (text + optional attachment), reactions, share link
 - Search, profile view, admin login and report queue
 - ICQ-style emoticons in `public/emojis/` (tokens like `:biggrin:`)

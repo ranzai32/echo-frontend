@@ -1,23 +1,102 @@
 .activity {
-  display: grid;
-
   header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 16px;
     border-bottom: 1px solid var(--border-soft);
-
-    h2 {
-      margin: 0;
-      font-size: 18px;
-    }
   }
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+}
+
+.action {
+  padding: 6px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-primary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-soft);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+.mark-all {
+  margin-inline-start: auto;
+  font-size: 13px;
+}
+
+.notifications {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-primary);
+  text-decoration: none;
+
+  &.unread,
+  &:hover {
+    background: var(--surface-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-secondary);
+    outline-offset: -2px;
+  }
+
+  app-icon {
+    flex: none;
+  }
+}
+
+.details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.preview {
+  margin: 6px 0;
+  color: var(--text-secondary);
+}
+
+time,
+.unread-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.unread-label {
+  margin-inline-start: 4px;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
 }
 
 .state {
   margin: 0;
-  padding: 0 16px;
+  padding: 16px;
   color: var(--text-secondary);
   font-size: 13px;
+
+  p {
+    margin: 0 0 8px;
+  }
 }

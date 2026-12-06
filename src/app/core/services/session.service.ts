@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import { ApiService } from './api.service';
 
@@ -9,6 +10,7 @@ export class SessionService {
   readonly token = signal('');
   readonly pseudonym = signal('');
   readonly userID = signal('');
+  private pendingSession?: Promise<void>;
 
   constructor(private readonly api: ApiService) {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
@@ -20,7 +22,14 @@ export class SessionService {
     this.userID.set(this.extractUserID(this.token()));
   }
 
-  async ensureSession(): Promise<void> {
+  ensureSession(): Promise<void> {
+    this.pendingSession ??= this.establishSession().finally(() => {
+      this.pendingSession = undefined;
+    });
+    return this.pendingSession;
+  }
+
+  private async establishSession(): Promise<void> {
     if (typeof window === 'undefined') {
       return;
     }
@@ -35,7 +44,10 @@ export class SessionService {
       this.token.set(refreshed.token);
       this.userID.set(this.extractUserID(refreshed.token));
       this.persist();
-    } catch {
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
+        throw error;
+      }
       await this.register();
     }
   }

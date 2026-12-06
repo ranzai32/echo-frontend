@@ -1,45 +1,121 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { IconComponent } from '../../ui/icon/icon.component';
-import { PostCardComponent } from '../../ui/post-card/post-card.component';
-import { FeedStateService } from '../../core/services/feed-state.service';
+import { DatePipe } from '@angular/common';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  NgZone,
+  signal
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ActivityNotification } from '../../core/models/notification.model';
+import { NOTIFICATION_POLL_MS, NotificationsService } from '../../core/services/notifications.service';
 import { SessionService } from '../../core/services/session.service';
-import { PostItem } from '../../core/models/post.model';
+import { EmojiContentComponent } from '../../ui/emoji-content/emoji-content.component';
+import { IconComponent } from '../../ui/icon/icon.component';
 
 @Component({
   selector: 'app-activity-page',
   standalone: true,
-  imports: [IconComponent, PostCardComponent],
+  imports: [DatePipe, EmojiContentComponent, IconComponent, RouterLink],
   templateUrl: './activity-page.component.html',
   styleUrl: './activity-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ActivityPageComponent implements OnInit {
-  readonly state = inject(FeedStateService);
-  readonly session = inject(SessionService);
+export class ActivityPageComponent {
+  private readonly notifications = inject(NotificationsService);
+  private readonly session = inject(SessionService);
+  private readonly page = signal({ userId: '', items: [] as ActivityNotification[], nextCursor: '' });
+  readonly browsingOlder = signal(false);
 
-  readonly posts = signal<PostItem[]>([]);
+  readonly items = computed(() => this.page().userId === this.session.userID() ? this.page().items : []);
+  readonly nextCursor = computed(() => this.page().userId === this.session.userID() ? this.page().nextCursor : '');
+  readonly hasUnread = computed(() => this.notifications.unreadCount() > 0 || this.items().some((item) => !item.read));
   readonly loading = signal(true);
+  readonly busy = signal(false);
+  readonly error = signal('');
 
-  constructor(private readonly router: Router) {}
-
-  async ngOnInit(): Promise<void> {
-    await this.session.ensureSession();
-    const items = await this.state.trending(20);
-    this.posts.set(items);
-    this.loading.set(false);
+  constructor() {
+    const zone = inject(NgZone);
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      void this.load();
+      const timer = zone.runOutsideAngular(() => setInterval(() => {
+        if (!this.browsingOlder() && !this.error()) {
+          void this.load(false, true);
+        }
+      }, NOTIFICATION_POLL_MS));
+      destroyRef.onDestroy(() => clearInterval(timer));
+    });
   }
 
-  async onLike(postID: string): Promise<void> {
-    const wasLiked = this.state.likedPostIDs().has(postID);
-    await this.state.togglePostLike(postID);
-    const delta = wasLiked ? -1 : 1;
-    this.posts.update((items) =>
-      items.map((post) => (post.id === postID ? { ...post, score: Math.max(0, post.score + delta) } : post))
-    );
+  async load(append = false, background = false): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    const cursor = append ? this.nextCursor() : '';
+    if (append && !cursor) {
+      return;
+    }
+    this.busy.set(true);
+    if (!background) {
+      this.error.set('');
+    }
+    try {
+      const before = this.page();
+      const { data, userId } = await this.notifications.list(cursor);
+      if (userId !== this.session.userID() || (append && userId !== before.userId)) {
+        return;
+      }
+      this.page.set({
+        userId,
+        items: append ? [...this.page().items, ...data.notifications] : data.notifications,
+        nextCursor: data.nextCursor
+      });
+      this.browsingOlder.set(append);
+    } catch {
+      if (!background) {
+        this.error.set(append ? 'Could not load older notifications.' : 'Could not load your activity.');
+      }
+    } finally {
+      this.loading.set(false);
+      this.busy.set(false);
+    }
   }
 
-  openPost(postID: string): void {
-    void this.router.navigate(['/post', postID]);
+  async markAllRead(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const userId = this.page().userId;
+      await this.notifications.markAllRead();
+      if (userId === this.session.userID()) {
+        this.page.update((page) => ({ ...page, items: page.items.map((item) => ({ ...item, read: true })) }));
+      }
+    } catch {
+      this.error.set('Could not mark notifications as read.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async markRead(item: ActivityNotification): Promise<void> {
+    if (item.read) {
+      return;
+    }
+    try {
+      await this.notifications.markRead(item.id);
+      this.page.update((page) => ({
+        ...page,
+        items: page.items.map((notification) => notification.id === item.id ? { ...notification, read: true } : notification)
+      }));
+    } catch {
+      this.error.set('Could not mark the notification as read.');
+    }
   }
 }

@@ -8,8 +8,18 @@
   <a routerLink="/create" routerLinkActive="active" aria-label="create">
     <app-icon name="plus" [size]="20" />
   </a>
-  <a routerLink="/activity" routerLinkActive="active" aria-label="activity">
-    <app-icon name="activity" [size]="20" />
+  <a
+    routerLink="/activity"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [attr.aria-label]="unreadCount() ? 'Activity, ' + unreadCount() + ' unread notifications' : 'Activity'"
+  >
+    <span class="activity-icon">
+      <app-icon name="activity" [size]="20" aria-hidden="true" />
+      @if (unreadCount(); as count) {
+        <span class="notification-badge" aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
+      }
+    </span>
   </a>
   <a routerLink="/profile" routerLinkActive="active" aria-label="profile">
     <app-icon name="profile" [size]="20" />
