@@ -29,3 +29,23 @@
     }
   }
 }
+
+.activity-icon {
+  position: relative;
+  display: flex;
+}
+
+.notification-badge {
+  position: absolute;
+  inset-block-start: -7px;
+  inset-inline-start: 12px;
+  min-width: 18px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: var(--surface);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}

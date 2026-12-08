@@ -11,6 +11,7 @@ import {
   RepliesResponse,
   ReplyItem
 } from '../models/post.model';
+import { NotificationsResponse } from '../models/notification.model';
 import { environment } from '../../../environments/environment';
 
 interface AuthRegisterResponse {
@@ -39,7 +40,7 @@ export class ApiService {
 
   refresh(token: string): Promise<AuthRefreshResponse> {
     return firstValueFrom(
-      this.http.post<AuthRefreshResponse>(`${this.apiBaseUrl}/auth/refresh`, {}, { headers: this.authHeaders(token) })
+      this.http.post<AuthRefreshResponse>(`${this.apiBaseUrl}/auth/refresh`, { token }, { headers: this.authHeaders(token) })
     );
   }
 
@@ -80,7 +81,10 @@ export class ApiService {
 
   getPost(id: string, token = ''): Promise<PostItem> {
     const options = token ? { headers: this.authHeaders(token) } : {};
-    return firstValueFrom(this.http.get<PostItem>(`${this.apiBaseUrl}/posts/${id}`, options));
+    return this.withLegacyFallback(
+      () => this.http.get<PostItem>(`${this.apiBaseUrl}/posts/${id}`, options),
+      () => this.http.post<PostItem>(`${this.apiBaseUrl}/posts/get`, { id }, options)
+    );
   }
 
   getShareUrl(postId: string): Promise<string> {
@@ -100,7 +104,7 @@ export class ApiService {
   }
 
   react(token: string, postId: string, kind: ReactionKind): Promise<{ ok: boolean }> {
-    return this.postWithLegacyFallback(
+    return this.withLegacyFallback(
       () =>
         this.http.post<{ ok: boolean }>(
           `${this.apiBaseUrl}/posts/${postId}/react`,
@@ -124,16 +128,18 @@ export class ApiService {
   listReplies(postId: string, limit = 20, token = ''): Promise<RepliesResponse> {
     const params = new HttpParams().set('limit', String(limit));
     const options = token ? { params, headers: this.authHeaders(token) } : { params };
-    return firstValueFrom(this.http.get<RepliesResponse>(`${this.apiBaseUrl}/posts/${postId}/replies`, options));
+    const legacyOptions = token ? { headers: this.authHeaders(token) } : {};
+    return this.withLegacyFallback(
+      () => this.http.get<RepliesResponse>(`${this.apiBaseUrl}/posts/${postId}/replies`, options),
+      () => this.http.post<RepliesResponse>(`${this.apiBaseUrl}/posts/replies/list`, { postId, limit }, legacyOptions)
+    );
   }
 
   createReply(token: string, postId: string, content: string): Promise<ReplyItem> {
-    return firstValueFrom(
-      this.http.post<ReplyItem>(
-        `${this.apiBaseUrl}/posts/${postId}/replies`,
-        { content },
-        { headers: this.authHeaders(token) }
-      )
+    const options = { headers: this.authHeaders(token) };
+    return this.withLegacyFallback(
+      () => this.http.post<ReplyItem>(`${this.apiBaseUrl}/posts/${postId}/replies`, { content }, options),
+      () => this.http.post<ReplyItem>(`${this.apiBaseUrl}/posts/replies/create`, { postId, content }, options)
     );
   }
 
@@ -168,7 +174,7 @@ export class ApiService {
   }
 
   reactReply(token: string, replyId: string, kind: ReactionKind): Promise<{ ok: boolean }> {
-    return this.postWithLegacyFallback(
+    return this.withLegacyFallback(
       () =>
         this.http.post<{ ok: boolean }>(
           `${this.apiBaseUrl}/posts/replies/${replyId}/react`,
@@ -201,6 +207,32 @@ export class ApiService {
     );
   }
 
+  notifications(token: string, cursor: string): Promise<NotificationsResponse> {
+    const params = cursor ? new HttpParams().set('cursor', cursor) : new HttpParams();
+    return firstValueFrom(this.http.get<NotificationsResponse>(`${this.apiBaseUrl}/notifications`, {
+      headers: this.authHeaders(token),
+      params
+    }));
+  }
+
+  notificationUnreadCount(token: string): Promise<{ unreadCount: number }> {
+    return firstValueFrom(this.http.get<{ unreadCount: number }>(`${this.apiBaseUrl}/notifications/unread-count`, {
+      headers: this.authHeaders(token)
+    }));
+  }
+
+  markNotificationRead(token: string, id: string): Promise<{ ok: boolean }> {
+    return firstValueFrom(this.http.post<{ ok: boolean }>(`${this.apiBaseUrl}/notifications/read`, { id }, {
+      headers: this.authHeaders(token)
+    }));
+  }
+
+  markAllNotificationsRead(token: string): Promise<{ ok: boolean }> {
+    return firstValueFrom(this.http.post<{ ok: boolean }>(`${this.apiBaseUrl}/notifications/read-all`, {}, {
+      headers: this.authHeaders(token)
+    }));
+  }
+
   toWsFeedUrl(): string {
     if (this.apiBaseUrl.startsWith('https://')) {
       return `${this.apiBaseUrl.replace('https://', 'wss://')}/ws/feed`;
@@ -213,7 +245,7 @@ export class ApiService {
     return new HttpHeaders({ Authorization: `Bearer ${token}` });
   }
 
-  private postWithLegacyFallback<T>(primary: () => Observable<T>, legacy: () => Observable<T>): Promise<T> {
+  private withLegacyFallback<T>(primary: () => Observable<T>, legacy: () => Observable<T>): Promise<T> {
     return firstValueFrom(primary()).catch((error) => {
       if (this.shouldTryLegacy(error)) {
         return firstValueFrom(legacy());

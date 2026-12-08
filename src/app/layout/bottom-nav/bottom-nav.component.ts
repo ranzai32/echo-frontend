@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { NotificationsService } from '../../core/services/notifications.service';
 import { IconComponent } from '../../ui/icon/icon.component';
 
 @Component({
@@ -10,4 +11,6 @@ import { IconComponent } from '../../ui/icon/icon.component';
   styleUrl: './bottom-nav.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class BottomNavComponent {}
+export class BottomNavComponent {
+  readonly unreadCount = inject(NotificationsService).unreadCount;
+}

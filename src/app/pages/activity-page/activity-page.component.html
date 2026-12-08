@@ -1,23 +1,62 @@
-<section class="activity page-enter">
+<section class="activity page-enter" aria-labelledby="activity-title">
   <header>
-    <app-icon name="activity" [size]="22" />
-    <h2>Trending</h2>
+    <app-icon name="activity" [size]="22" aria-hidden="true" />
+    <h2 id="activity-title">Activity</h2>
+    <button
+      type="button"
+      class="action mark-all"
+      [disabled]="busy() || !hasUnread()"
+      (click)="markAllRead()"
+    >Mark all as read</button>
   </header>
 
   @if (loading()) {
-    <p class="state">Loading...</p>
-  }
+    <p class="state" role="status">Loading activity…</p>
+  } @else {
+    @if (error()) {
+      <div class="state" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" class="action" [disabled]="busy()" (click)="load()">Retry</button>
+      </div>
+    }
 
-  @for (post of posts(); track post.id) {
-    <app-post-card
-      [post]="post"
-      [currentUserID]="session.userID()"
-      [isOwnPost]="post.authorId === session.userID()"
-      [likedReplyIDs]="state.likedReplyIDs()"
-      [likedByMe]="state.likedPostIDs().has(post.id)"
-      [replies]="[]"
-      (openPost)="openPost($event)"
-      (liked)="onLike($event)"
-    />
+    @if (browsingOlder() && !error()) {
+      <div class="state">
+        <button type="button" class="action" [disabled]="busy()" (click)="load()">Refresh activity</button>
+      </div>
+    }
+
+    @if (items().length > 0) {
+      <ul class="notifications">
+        @for (item of items(); track item.id) {
+          <li>
+            <a class="notification" [class.unread]="!item.read" [routerLink]="['/post', item.postId]" (click)="markRead(item)">
+              <app-icon [name]="item.type === 'upvote' ? 'heart' : 'reply'" [size]="20" aria-hidden="true" />
+              <div class="details">
+                <div class="message">
+                  <strong>{{ item.actorPseudonym }}</strong>
+                  {{ item.type === 'upvote' ? ' liked your post.' : ' replied to your post.' }}
+                  @if (!item.read) {
+                    <span class="unread-label">Unread</span>
+                  }
+                </div>
+                @if (item.postPreview) {
+                  <p class="preview"><app-emoji-content [text]="item.postPreview" /></p>
+                }
+                <time [attr.datetime]="item.createdAt">{{ item.createdAt | date:'medium' }}</time>
+              </div>
+            </a>
+          </li>
+        }
+      </ul>
+
+      @if (nextCursor()) {
+        <div class="state">
+          <button type="button" class="action" [disabled]="busy()" (click)="load(true)">Load older</button>
+        </div>
+      }
+    } @else if (!error()) {
+      <p class="state" role="status">No activity yet. Likes and replies to your posts will appear here.</p>
+    }
   }
 </section>
